@@ -170,3 +170,42 @@ def record_gantt_tick(core_id: int, pid: str, tick:int,
     new_segment = GanttSegment(core_id = core_id, pid = pid, start_time = tick, end_time = tick + 1)
     segments.append(new_segment)
     open_segments[core_id] = new_segment
+
+"""
+Step 5: Main loop, progress the tick by 1. Run one full simulation and return the result.
+"""
+def run_simulation(processes: List[Process], scheduler: BaseScheduler, num_cores: int = 1, max_ticks: int = 100000) -> SimulationResult:    
+
+    validate_inputs(processes, num_cores)
+
+    procs = copy.deepcopy(processes) #avoid modifying the original list of processes
+    cores, last_pid_on_core, open_segments, segments, terminated_pids, snapshots = [],[],[],[],[],[]
+    context_switches, tick = 0, 0
+    for core_id in range(num_cores):
+        cores.append(None)
+        last_pid_on_core.append(None)
+        open_segments.append(None)
+
+    while len(terminated_pids) < len(procs):
+        if tick > max_ticks:
+            raise RuntimeError(f"Simulation exceeded {max_ticks} ticks. Possible infinite loop.")
+        admit_arrivals(procs, scheduler, tick)
+        for core_id in range(num_cores):
+            preempt_if_needed(cores, core_id, scheduler, tick)
+            context_switches += dispatch_if_idle(cores, core_id, scheduler, tick, last_pid_on_core)
+
+        snapshots.append(take_snapshot(tick, cores, scheduler, terminated_pids))
+        execute_one_tick(cores, scheduler, tick, open_segments, segments, terminated_pids)
+        tick += 1
+
+    #Last snapshot after all processes are terminated so that the GUI can show the final state of the system
+    snapshots.append(take_snapshot(tick, cores, scheduler, terminated_pids))
+
+    return SimulationResult(
+        algorithm = scheduler.name,
+        num_cores = num_cores,
+        segments = segments,
+        snapshots = snapshots,
+        processes = procs,
+        context_switches = context_switches
+    )

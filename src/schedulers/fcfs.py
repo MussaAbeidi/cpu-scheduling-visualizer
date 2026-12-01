@@ -19,7 +19,7 @@ class FCFSScheduler(BaseScheduler):
 
     """Populate processes in the queue"""
     def on_arrival(self, proc: Process, tick: int) -> None:
-        """Convention is older process is on the left of the newer one"""
+        """Convention is older process is on the right of the newer one"""
         self.ready_queue.appendleft(proc)
 
 
@@ -31,7 +31,7 @@ class FCFSScheduler(BaseScheduler):
     
     def get_ready_pids(self) -> List[str]:
         waiting_pids = []
-        for proc in self.ready_queue():
-            waiting_pids.appendLeft(proc.pid)
+        for proc in self.ready_queue:
+            waiting_pids.append(proc.pid)
 
         return waiting_pids

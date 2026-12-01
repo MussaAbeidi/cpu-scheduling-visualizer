@@ -24,7 +24,7 @@ class CFSScheduler(BaseScheduler):
         self.ready = []                           # min-heap of (vruntime, pid, proc)
         self.ticks_this_turn: Dict[str, int] = {} # pid -> ticks run in its current turn
 
-    def on_arrive(self, proc: Process, tick: int) -> None:
+    def on_arrival(self, proc, tick) -> None:
         # 3. set proc.vruntime to the lowest vruntime in the heap (0.0 if empty)
         #    then push (proc.vruntime, proc.pid, proc) onto the heap
         if self.ready:
@@ -32,9 +32,10 @@ class CFSScheduler(BaseScheduler):
         else:
             lowest_vruntime = 0.0
 
-        proc.vruntime = lowest_vruntime
+        # CHANGED: keep a preempted process's own vruntime (the engine requeues it through on_arrival)
+        proc.vruntime = max(proc.vruntime, lowest_vruntime)
         heapq.heappush(self.ready, (proc.vruntime, proc.pid, proc))
-            
+        
 
     def select_next(self, tick: int) -> Optional[Process]:
         # 4. if the heap is empty, return None
@@ -56,7 +57,7 @@ class CFSScheduler(BaseScheduler):
     def should_preempt(self, running: Process, tick: int) -> bool:
         # 6. heap empty                                 -> False
         #    ran fewer than min_granularity ticks       -> False
-        #    lowest waiting vruntime < running.vruntime -> True  (TODO: requeue? ask Parth)
+        #    lowest waiting vruntime < running.vruntime -> True  (the engine requeues it via on_arrival)
         #    otherwise                                  -> False
         if not self.ready:
             return False

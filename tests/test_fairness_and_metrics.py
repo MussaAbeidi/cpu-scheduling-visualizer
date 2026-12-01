@@ -4,7 +4,6 @@ Tests for Part B: Round Robin, CFS, Lottery, metrics and workloads.
 Run from the project's top folder with:
     python3 -m pytest tests/test_fairness_and_metrics.py -v
 """
-import heapq
 from collections import Counter
 
 import pytest
@@ -29,15 +28,12 @@ def run_single_core(procs, sched, max_ticks=200):
     for tick in range(max_ticks):
         for p in procs:
             if p.arrival_time == tick:
-                sched.on_arrive(p, tick)
+                sched.on_arrival(p, tick)
         if running and running.remaining_time == 0:
             running.finish_time = tick
             running = None
         if running and sched.should_preempt(running, tick):
-            if isinstance(sched, CFSScheduler):
-                heapq.heappush(sched.ready, (running.vruntime, running.pid, running))
-            else:
-                sched.ready.append(running)
+            sched.on_arrival(running, tick)   # same as Parth's engine: requeue via on_arrival
             running = None
         if running is None:
             running = sched.select_next(tick)
@@ -185,7 +181,7 @@ def test_rr_takes_turns_of_one_quantum():
 def test_rr_ready_pids_in_queue_order():
     sched = RoundRobinScheduler(quantum=2)
     for pid in ["A", "B", "C"]:
-        sched.on_arrive(Process(pid, arrival_time=0, burst_time=3), 0)
+        sched.on_arrival(Process(pid, arrival_time=0, burst_time=3), 0)
     assert sched.get_ready_pids() == ["A", "B", "C"]
 
 
@@ -206,7 +202,7 @@ def test_cfs_weights_match_formula():
 def test_cfs_vruntime_grows_by_1024_over_weight():
     sched = CFSScheduler()
     p = Process("P1", arrival_time=0, burst_time=5, nice=0)
-    sched.on_arrive(p, 0)
+    sched.on_arrival(p, 0)
     sched.select_next(0)
     sched.on_tick_run(p, 0)
     assert p.vruntime == pytest.approx(1.0)
@@ -227,11 +223,11 @@ def test_cfs_lower_nice_gets_more_cpu():
 def test_cfs_new_arrival_starts_at_lowest_vruntime():
     sched = CFSScheduler()
     old = Process("OLD", arrival_time=0, burst_time=5)
-    sched.on_arrive(old, 0)
+    sched.on_arrival(old, 0)
     old.vruntime = 50.0                       # pretend it has run a lot
     sched.ready = [(50.0, "OLD", old)]
     new = Process("NEW", arrival_time=5, burst_time=5)
-    sched.on_arrive(new, 5)
+    sched.on_arrival(new, 5)
     assert new.vruntime == pytest.approx(50.0)  # not 0, so it can't starve OLD
 
 
@@ -239,8 +235,8 @@ def test_cfs_respects_min_granularity():
     sched = CFSScheduler(min_granularity=3)
     a = Process("A", arrival_time=0, burst_time=10)
     b = Process("B", arrival_time=0, burst_time=10)
-    sched.on_arrive(a, 0)
-    sched.on_arrive(b, 0)
+    sched.on_arrival(a, 0)
+    sched.on_arrival(b, 0)
     running = sched.select_next(0)            # A
     sched.on_tick_run(running, 0)             # A has run 1 tick; B's vruntime is lower
     assert sched.should_preempt(running, 1) is False
@@ -261,7 +257,7 @@ def test_lottery_wins_are_proportional_to_tickets():
     wins = Counter()
     for _ in range(10000):
         for pid, t in [("P1", 20), ("P2", 10), ("P3", 5)]:
-            sched.on_arrive(Process(pid, arrival_time=0, burst_time=5, tickets=t), 0)
+            sched.on_arrival(Process(pid, arrival_time=0, burst_time=5, tickets=t), 0)
         wins[sched.select_next(0).pid] += 1
         sched.ready.clear()
     assert wins["P1"] / 10000 == pytest.approx(20 / 35, abs=0.02)
@@ -280,4 +276,4 @@ def test_lottery_rejects_bad_input():
     with pytest.raises(ValueError):
         LotteryScheduler(quantum=0)
     with pytest.raises(ValueError):
-        LotteryScheduler().on_arrive(Process("P1", arrival_time=0, burst_time=1, tickets=0), 0)
+        LotteryScheduler().on_arrival(Process("P1", arrival_time=0, burst_time=1, tickets=0), 0)

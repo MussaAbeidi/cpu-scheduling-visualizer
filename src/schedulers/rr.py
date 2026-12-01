@@ -17,7 +17,7 @@ class RoundRobinScheduler(BaseScheduler):
         self.ready = deque()                      # the ready queue
         self.ticks_this_turn: Dict[str, int] = {} # pid -> ticks used in its current turn
 
-    def on_arrive(self, proc: Process, tick: int) -> None:
+    def on_arrival(self, proc: Process, tick: int) -> None:
         # 2. add the process to the back of the queue
         self.ready.append(proc)
 
@@ -43,9 +43,7 @@ class RoundRobinScheduler(BaseScheduler):
         if self.ticks_this_turn[running.pid] < self.quantum:
             return False
 
-        # TODO (waiting on Parth): does the engine put a preempted process back
-        # in the queue (e.g. by calling on_arrive), or should we do it here?
-        # If we should do it here, add:   self.ready.append(running)
+        # CHANGED: the engine puts the preempted process back in the queue by calling on_arrival
         return True
 
     def get_ready_pids(self) -> List[str]:

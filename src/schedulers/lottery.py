@@ -18,7 +18,7 @@ class LotteryScheduler(BaseScheduler):
         self.ready: List[Process] = []            # plain list, no ordering needed
         self.ticks_this_turn: Dict[str, int] = {}
 
-    def on_arrive(self, proc: Process, tick: int) -> None:
+    def on_arrival(self, proc: Process, tick: int) -> None:
         # 2. check proc.tickets is at least 1, then add proc to the list
         if proc.tickets < 1:
             raise ValueError("Process must have at least 1 ticket")
@@ -56,6 +56,9 @@ class LotteryScheduler(BaseScheduler):
         
         if self.ticks_this_turn[running.pid] < self.quantum:
             return False
+
+        # CHANGED: was missing, so Lottery never preempted. The engine requeues via on_arrival.
+        return True
 
     def get_ready_pids(self) -> List[str]:
         # 6. return the pids in the list

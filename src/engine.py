@@ -40,11 +40,23 @@ def validate_inputs(processes: List[Process], num_cores: int) -> None:
     if len(processes) == 0:
         raise ValueError("Atleast 1 scheduled process is needed!")
 
+    seen_pids = []
+
+    for proc in processes:
+        if proc.burst < 1:
+            raise ValueError("Atleast 1 unit of burst time is needed!")
+        if proc.arrival_time < 0:
+            raise ValueError("Arrival time cannot be negative")
+
 """
 Step 1: Admit processes whose arrival_time matches the current tick value.
 """
-def admit_arrivals(processes: List[Process], Scheduler: BaseScheduler, tick: int) -> None:
+def admit_arrivals(processes: List[Process], scheduler: BaseScheduler, tick: int) -> None:
     """Move every process whose arrival time has come from NEW to READY"""
+    for proc in processes:
+        if proc.state == NEW and proc.arrival_time <= tick:
+            proc.state = READY
+            scheduler.on_arrival(proc, tick)
 
 
 """
@@ -83,10 +95,6 @@ def dispatch_if_idle(cores: List[Optional[Process]], core_id: int,
 
     return count_context_switch(core_id, next_proc.pid, last_pid_on_core)
 
-"""
-Step 2c: Checks to see if the new pid matches previous pid.
-"""
-
 def count_context_switch(core_id: int, new_pid: str,
                                 last_pid_on_core: List[Optional[str]]) -> int:
     
@@ -95,3 +103,5 @@ def count_context_switch(core_id: int, new_pid: str,
     if previous_pid is not None and previous_pid != new_pid:
         return 1
     return 0
+
+

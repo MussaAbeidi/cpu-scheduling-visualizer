@@ -1,7 +1,7 @@
 import streamlit as st
 import time 
 import pandas as pd
-from src.mock_data import get_mock_result
+from src.runner import run_single_algorithm, run_batch_comparison
 from src.visualizer import build_gantt_chart, build_comparison_chart
 
 # setting the browser tab name and telling streamlit to use the full width of the screen instead of squeezing content onto small section of the page
@@ -40,7 +40,7 @@ speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 1, max_value
 
 # using mock data (Demo mode) for now until engine.py is ready and we are connecting the other files and merging to main
 st.caption(f"Mock Data (settings selected: {algorithm}, {num_cores} cores, {workload}, {num_tasks} tasks)")
-result = get_mock_result(algorithm)
+result = run_single_algorithm([], algorithm, num_cores, quantum)
 
 # drawing a one tick freeze-frame showing all 4 process states side by side
 # process is needed in order to find out what pid is in the NEW state
@@ -137,10 +137,9 @@ with tab2:
     if not selected_algorithms:
         st.warning("Pick at least one algorithm to compare!")
     else:
-        # REPLACE LATER: temporary mock loop until Ebi and Parth's part finish
-        algo_results = {}
-        for name in selected_algorithms:
-            algo_results[name] = get_mock_result(name)
+        # REPLACE LATER: pass real processes as these are just MOCK DATA
+        # running all the selected algorithms chosen by the user through runner.py in one call
+        algo_results = run_batch_comparison([], selected_algorithms, num_cores, quantum)
 
         # each dictionary in this list becomes one row in our comparison table
         table_rows = []

@@ -48,7 +48,7 @@ def admit_arrivals(processes: List[Process], Scheduler: BaseScheduler, tick: int
 
 
 """
-Step 2: Ask the scheduler whether every running task must leave. And for 
+Step 2a: Ask the scheduler whether every running task must leave. And for 
 each free core, ask the scheduler which task runs next.
 """
 def preempt_if_needed(cores: List[Optional[Process]], core_id: int,
@@ -61,4 +61,37 @@ def preempt_if_needed(cores: List[Optional[Process]], core_id: int,
         running.state = READY
         scheduler.on_arrival(running, tick) #Reenter queue
         cores[core_id] = None
+
+"""
+Step 2b: Give a free core its next process
+"""
+def dispatch_if_idle(cores: List[Optional[Process]], core_id: int,
+                     scheduler: BaseScheduler, tick:int,
+                     last_pid_on_core: List[Optional[str]]) -> None:
+
+    if cores[core_id] is not None: #All cores are busy
+        return 0
+
+    next_proc = scheduler.select_next(tick)
+    if next_proc is None: #No next process in the queue
+        return 0
+
+    next.proc_state = RUNNING
+    if next_proc.start_time is None:
+        next_proc.start_time = tick
+    cores[core_id] = next_proc
+
+    return count_context_switch(core_id, next_proc.pid, last_pid_on_core)
+
+"""
+Step 2c: Checks to see if the new pid matches previous pid.
+"""
+
+def count_context_switch(core_id: int, new_pid: str,
+                                last_pid_on_core: List[Optional[str]]) -> int:
     
+    previous_pid = last_pid_on_core[core_id]
+    last_pid_on_core[core_id] = new_pid
+    if previous_pid is not None and previous_pid != new_pid:
+        return 1
+    return 0

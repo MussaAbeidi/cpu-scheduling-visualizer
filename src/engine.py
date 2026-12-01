@@ -105,3 +105,47 @@ def count_context_switch(core_id: int, new_pid: str,
     return 0
 
 
+"""
+Step 3: Take a per-tick snapshot(data logging)
+"""
+def take_snapshot(tick: int, cores: List[Optional[Process]],
+                  scheduler:BaseScheduler, terminated_pids: List[str]) -> TickSnapshot:
+
+    """Record the state of every core"""
+    running = {}
+    for core_id in range(len(cores)): #Only keep busy cores in the snapshot
+        if cores[core_id] is None:
+            running[core_id] = None
+        else:
+            running[core_id] = cores[core_id].pid
+
+    return TickSnapshot(
+        tick = tick,
+        running = running,
+        ready_queue = scheduler.get_ready_pids(),
+        terminated = list(terminated_pids)
+    )
+
+
+"""
+Step 4a: Execute 1 tick and update the Gantt chart.
+"""
+def record_gantt_tick(core_id: int, pid: str, tick:int,
+                      open_segments: List[Optional[GanttSegment]],
+                      segments: List[GanttSegment]) -> None:
+
+    current_segment = open_segments[core_id]
+    
+    #same process is still running on this core, just extend the segment
+    if current_segment is not None and current_segment.id == pid:
+        current_segment.end_time = tick + 1
+        return
+
+    #if a new process is running on this core, close the previous segment and start a new one
+    new_segment = GanttSegment(core_id = core_id, pid = pid, start_time = tick, end_time = tick + 1)
+    segments.append(new_segment)
+    open_segments[core_id] = new_segment
+
+"""
+Step 4b: Execute 1 tick and update the process's remaining time.
+"""

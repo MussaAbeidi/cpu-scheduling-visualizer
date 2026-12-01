@@ -53,7 +53,7 @@ class TickSnapshot:
     tick: int
     running: Dict[int, Optional[str]] #stores core_pid: pid 
     ready_queue: List[str] #stores pid(s) in ascending order of future admittance
-    termianted: List[str] #finished process pid(s)
+    terminated: List[str] #finished process pid(s)
 
 """
 Everything one simulation run produces, handed to metrics and GUi

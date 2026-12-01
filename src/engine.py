@@ -1,0 +1,64 @@
+"""
+engine.py - This file implements the logic for a scheduling
+    simulation loop. Progress is measured in "ticks" and 
+    each of them is a point where metrics are updated. 
+
+
+    Every tick, the engine does the same 5 steps in order:
+        1. Admit processes whose arrival_time matches the current tick value.
+        2. Ask the scheduler whether every running task must leave. And for 
+            each free core, ask the scheduler which taskruns next.
+        3. Refresh metrics for which task is running, waiting, done.
+        4. Execute 1 unit of work.
+        5. Progress the tick by 1.
+"""
+
+import copy 
+from typing import List, Optional
+from src.models import(
+    IDLE,
+    NEW,
+    READY,
+    RUNNING,
+    TERMINATED,
+    GanttSegment,
+    Process,
+    SimulationResult,
+    TickSnapshot,
+)
+from src.schedulers import BaseScheduler
+
+
+"""
+Step 0: Input checking
+"""
+
+def validate_inputs(processes: List[Process], num_cores: int) -> None:
+    """Stop bad input with a clear message instead of a confusing crash later"""
+    if num_cores < 1:
+        raise ValueError("Atleast 1 core is needed!")
+    if len(processes) == 0:
+        raise ValueError("Atleast 1 scheduled process is needed!")
+
+"""
+Step 1: Admit processes whose arrival_time matches the current tick value.
+"""
+def admit_arrivals(processes: List[Process], Scheduler: BaseScheduler, tick: int) -> None:
+    """Move every process whose arrival time has come from NEW to READY"""
+
+
+"""
+Step 2: Ask the scheduler whether every running task must leave. And for 
+each free core, ask the scheduler which task runs next.
+"""
+def preempt_if_needed(cores: List[Optional[Process]], core_id: int,
+                      scheduler: BaseScheduler, tick: int) -> None:
+    """Send process back to ready queue if pre-emption needed"""
+    running = cores[core_id]
+    if running is None:
+        return
+    if scheduler.should_preempt(running, tick):
+        running.state = READY
+        scheduler.on_arrival(running, tick) #Reenter queue
+        cores[core_id] = None
+    

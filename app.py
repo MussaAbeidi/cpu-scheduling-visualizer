@@ -1,7 +1,8 @@
 import streamlit as st
 import time 
+import pandas as pd
 from src.mock_data import get_mock_result
-from src.visualizer import build_gantt_chart
+from src.visualizer import build_gantt_chart, build_comparison_chart
 
 # setting the browser tab name and telling streamlit to use the full width of the screen instead of squeezing content onto small section of the page
 st.set_page_config(page_title="CPU Scheduling Visualizer", layout="wide")
@@ -123,7 +124,92 @@ with tab1:
                 show_snapshot(result.snapshots[selected_tick], result.processes)
 
 with tab2:
-    st.info("Algorithm comparison pending")
+    st.subheader("Compare All Algorithms")
+
+    all_algorithms = ["FCFS", "SJF", "SRTF", "CFS", "RR", "Lottery"]
+    selected_algorithms = st.multiselect(
+        "Algorithms to Compare",
+        all_algorithms,
+        default=all_algorithms
+    )
+
+    # warning user if the user does not selecct at least one algorithm
+    if not selected_algorithms:
+        st.warning("Pick at least one algorithm to compare!")
+    else:
+        # REPLACE LATER: temporary mock loop until Ebi and Parth's part finish
+        algo_results = {}
+        for name in selected_algorithms:
+            algo_results[name] = get_mock_result(name)
+
+        # each dictionary in this list becomes one row in our comparison table
+        table_rows = []
+        for name, res in algo_results.items():
+            table_rows.append({
+                "Algorithm": name,
+                "Average Turnaround": round(res.metrics["avg_turnaround"], 2),
+                "Average Wait": round(res.metrics["avg_wait"], 2),
+                "Average Proportional Fairness": round(res.metrics["avg_prop_fairness"], 2),
+                "Max Proportional Fairness": round(res.metrics["max_prop_fairness"], 2),
+                "CPU Utilization (%)": round(res.metrics["cpu_utilization"] * 100, 1),
+                "Context Switches": int(res.metrics["context_switches"]),
+            })
+
+        # convert the list of rows into a pandas table and display it without the 0, 1, 2 index column
+        comparison_table = pd.DataFrame(table_rows)
+        st.dataframe(comparison_table, use_container_width=True, hide_index=True)
+
+        # put the 4 comparison bar charts into a 2x2 grid (two rows of two columns) rather than having it all in one above each other which will get messy and is not clean for the user
+        top_left, top_right = st.columns(2)
+        with top_left:
+            turnaround_chart = build_comparison_chart(algo_results, "avg_turnaround", "Average Turnaround Time (Ticks)")
+            st.plotly_chart(turnaround_chart, use_container_width=True)
+        with top_right:
+            wait_chart = build_comparison_chart(algo_results, "avg_wait", "Average Wait Time (Ticks)")
+            st.plotly_chart(wait_chart, use_container_width=True)
+        bottom_left, bottom_right = st.columns(2)
+        with bottom_left:
+            fairness_chart = build_comparison_chart(algo_results, "avg_prop_fairness", "Average Proportional Fairness")
+            st.plotly_chart(fairness_chart, use_container_width=True)
+        with bottom_right:
+            cpu_chart = build_comparison_chart(algo_results, "cpu_utilization", "CPU Utilization (%)")
+            st.plotly_chart(cpu_chart, use_container_width=True)
 
 with tab3:
-    st.info("Per-process metrics table pending")
+    st.subheader(f"Per-Process Breakdown ({result.algorithm})")
+
+    # turning each finished process object into one row for the table
+    process_rows = []
+    for p in result.processes:
+        # skip any unfinished process so subtracting None doesn't crash the math
+        if p.finish_time is None:
+            continue
+
+        turnaround = p.finish_time - p.arrival_time
+        wait = turnaround - p.burst_time
+        prop_fairness = turnaround / p.burst_time
+
+        process_rows.append({
+            "PID": p.pid,
+            "Arrival": p.arrival_time,
+            "Burst": p.burst_time,
+            "Nice": p.nice,
+            "Tickets": p.tickets,
+            "Start": p.start_time,
+            "Finish": p.finish_time,
+            "Turnaround": turnaround,
+            "Wait": wait,
+            "Proportional Fairness": round(prop_fairness, 2),
+        })
+
+    process_table = pd.DataFrame(process_rows)
+    st.dataframe(process_table, use_container_width=True, hide_index=True)
+
+    # index=False stops pandas from adding an extra 0, 1, 2 column in the exported file
+    csv_text = process_table.to_csv(index=False)
+    st.download_button(
+        label="Download Process Metrics (CSV)",
+        data=csv_text,
+        file_name=f"{result.algorithm.lower()}_processes.csv",
+        mime="text/csv",
+    )

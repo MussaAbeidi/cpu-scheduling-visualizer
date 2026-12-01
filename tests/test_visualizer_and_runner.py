@@ -4,16 +4,17 @@ from src.models import Process
 from src.runner import run_single_algorithm, run_batch_comparison
 from src.visualizer import build_gantt_chart, build_comparison_chart
 
-# checks that running one valid algorithm returns a complete SimulationResult, which is an object
+# checks that running one valid algorithm returns the SimulationResult object
 def test_run_single_algorithm():
     result = run_single_algorithm([], "FCFS", num_cores=2, quantum=2)
 
-    assert result.algorithm == "FCFS"
+    # assert checks if the following statement is true, if true, then it passes
+    assert result.algorithm == "FCFS" 
     assert len(result.segments) > 0
     assert len(result.snapshots) > 0
     assert "avg_prop_fairness" in result.metrics
 
-# checks that the batch comparison returns one result per selected algorithm
+# checking that the batch comparison returns one result per selected algorithm
 def test_run_batch_comparison():
     test_algorithms = ["FCFS", "SJF", "RR"]
     results = run_batch_comparison([], test_algorithms, num_cores=2, quantum=2)
@@ -23,7 +24,7 @@ def test_run_batch_comparison():
         assert results[name].algorithm == name
         assert "avg_wait" in results[name].metrics
 
-# checks that running a batch does not modify our original Process objects in any way
+# checks that running a batch does not modify our original Process objects in any way used for future once all parts are merged
 def test_process_unchanged():
     original = [
         Process(pid="P1", arrival_time=0, burst_time=5),
@@ -51,7 +52,7 @@ def test_visualizer_charts_build_cleanly():
     assert len(comparison_figure.data) > 0
 
 
-# invalid inputs should raise a clear ValueError
+# The following tests are expected to have a error
 def test_invalid_algorithm():
     with pytest.raises(ValueError):
         run_single_algorithm([], "NOT_REAL", num_cores=2)

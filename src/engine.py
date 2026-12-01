@@ -8,8 +8,8 @@ engine.py - This file implements the logic for a scheduling
         1. Admit processes whose arrival_time matches the current tick value.
         2. Ask the scheduler whether every running task must leave. And for 
             each free core, ask the scheduler which taskruns next.
-        3. Refresh metrics for which task is running, waiting, done.
-        4. Execute 1 unit of work.
+        3. Take a snapshot of the current state of execution.
+        4. Execute 1 unit of work on every busy core.
         5. Progress the tick by 1.
 """
 
@@ -128,7 +128,32 @@ def take_snapshot(tick: int, cores: List[Optional[Process]],
 
 
 """
-Step 4a: Execute 1 tick and update the Gantt chart.
+Step 4a: Execute 1 tick and update the process's remaining time.
+"""
+def execute_one_tick(cores: List[Optional[Process]], tick:int, scheduler: BaseScheduler,
+                     open_segments: List[Optional[GanttSegment]], 
+                     segments: List[GanttSegment], terminated_pids: List[str]) -> None:
+
+    for core_id in range(len(cores)):
+        proc = cores[core_id]
+        if proc is None:
+            record_gantt_tick(core_id, IDLE, tick, open_segments, segments)
+            continue
+
+        proc.remaining_time -= 1
+        scheduler.on_tick(proc, tick) #update scheduler's internal state for this process
+        
+        record_gantt_tick(core_id, proc.pid, tick, open_segments, segments)
+
+        if proc.remaining_time == 0:
+            proc.state = TERMINATED
+            proc.finish_time = tick + 1
+            terminated_pids.append(proc.pid)
+            cores[core_id] = None
+
+
+"""
+Step 4b: Per-tick update of the Gantt chart.
 """
 def record_gantt_tick(core_id: int, pid: str, tick:int,
                       open_segments: List[Optional[GanttSegment]],
@@ -145,7 +170,3 @@ def record_gantt_tick(core_id: int, pid: str, tick:int,
     new_segment = GanttSegment(core_id = core_id, pid = pid, start_time = tick, end_time = tick + 1)
     segments.append(new_segment)
     open_segments[core_id] = new_segment
-
-"""
-Step 4b: Execute 1 tick and update the process's remaining time.
-"""

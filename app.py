@@ -1,8 +1,9 @@
 import streamlit as st
 import time 
 import pandas as pd
-from src.runner import run_single_algorithm, run_batch_comparison
+from src.runner import VALID_ALGORITHMS, run_single_algorithm, run_batch_comparison
 from src.visualizer import build_gantt_chart, build_comparison_chart
+from src.workloads import get_workload
 
 # setting the browser tab name and telling streamlit to use the full width of the screen instead of squeezing content onto small section of the page
 st.set_page_config(page_title="CPU Scheduling Visualizer", layout="wide")
@@ -14,7 +15,7 @@ st.sidebar.header("Settings")
 
 algorithm = st.sidebar.selectbox(
     "Scheduling Algorithm", # title
-    ["FCFS", "SJF", "SRTF", "CFS", "RR", "Lottery"] # options
+    VALID_ALGORITHMS # options
 )
 
 # number of cores slider, default value is 2
@@ -32,15 +33,17 @@ num_tasks = st.sidebar.slider("Number of Tasks", min_value = 3, max_value = 20, 
 # only showing the quantum slider when round robin is chosen
 # declared quantum outside of if statement as it can be used for tab2 (comparison), and will crash if doesn't exist
 quantum = 2
-if algorithm == "RR":
+if algorithm in ["RR", "Lottery"]: # both RR and Lottery require a quantum value to be set
     quantum = st.sidebar.slider("Time Quantum (Ticks)", min_value = 1, max_value = 10, value = 2)
 
 # this controls the speed (ticks per second) during the step by step animation that is playing
 speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 1, max_value = 10, value = 2)
 
-# using mock data (Demo mode) for now until engine.py is ready and we are connecting the other files and merging to main
-st.caption(f"Mock Data (settings selected: {algorithm}, {num_cores} cores, {workload}, {num_tasks} tasks)")
-result = run_single_algorithm([], algorithm, num_cores, quantum)
+# getting the real list of processes from workload.py based on the user's settings
+processes = get_workload(workload, num_tasks=num_tasks)
+
+st.caption(f"Live simulation ({algorithm}, {num_cores} cores, {workload}, {num_tasks} tasks)")
+result = run_single_algorithm(processes, algorithm, num_cores, quantum)
 
 # drawing a one tick freeze-frame showing all 4 process states side by side
 # process is needed in order to find out what pid is in the NEW state
@@ -126,11 +129,10 @@ with tab1:
 with tab2:
     st.subheader("Compare All Algorithms")
 
-    all_algorithms = ["FCFS", "SJF", "SRTF", "CFS", "RR", "Lottery"]
     selected_algorithms = st.multiselect(
         "Algorithms to Compare",
-        all_algorithms,
-        default=all_algorithms
+        VALID_ALGORITHMS,
+        default=VALID_ALGORITHMS
     )
 
     # warning user if the user does not selecct at least one algorithm
@@ -139,7 +141,7 @@ with tab2:
     else:
         # REPLACE LATER: pass real processes as these are just MOCK DATA
         # running all the selected algorithms chosen by the user through runner.py in one call
-        algo_results = run_batch_comparison([], selected_algorithms, num_cores, quantum)
+        algo_results = run_batch_comparison(processes, selected_algorithms, num_cores, quantum)
 
         # each dictionary in this list becomes one row in our comparison table
         table_rows = []

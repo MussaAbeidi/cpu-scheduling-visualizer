@@ -1,8 +1,27 @@
 import copy
 
-from src.mock_data import get_mock_result
+from src.engine import run_simulation
+from src.schedulers.cfs import CFSScheduler
+from src.schedulers.fcfs import FCFSScheduler
+from src.schedulers.lottery import LotteryScheduler
+from src.schedulers.rr import RoundRobinScheduler
 
-VALID_ALGORITHMS = ["FCFS", "SJF", "SRTF", "CFS", "RR", "Lottery"]
+# add SJF and SRT schedulers here when they are implemented 
+VALID_ALGORITHMS = ["FCFS", "CFS", "RR", "Lottery"]
+
+# turns an algorithm name string into a brand-new scheduler object
+def make_scheduler(algorithm, quantum=2):
+    if algorithm == "FCFS":
+        return FCFSScheduler()
+    elif algorithm == "RR":
+        return RoundRobinScheduler(quantum=quantum)
+    elif algorithm == "CFS":
+        return CFSScheduler()
+    elif algorithm == "Lottery":
+        return LotteryScheduler(quantum=quantum)
+    else:
+        raise ValueError(f"valid algorithms: {VALID_ALGORITHMS}")
+
 
 # running one scheduling algorithm after checking that the settings provided are valid
 def run_single_algorithm(processes, algorithm, num_cores=1, quantum=2):
@@ -15,9 +34,9 @@ def run_single_algorithm(processes, algorithm, num_cores=1, quantum=2):
 
     # deep copy so running one algorithm does not change the Process objects for the next one
     fresh_processes = copy.deepcopy(processes)
+    scheduler = make_scheduler(algorithm, quantum)
 
-    # REPLACE LATER: once engine.py and schedulers merge
-    return get_mock_result(algorithm)
+    return run_simulation(fresh_processes, scheduler, num_cores=num_cores)
 
 
 # runs every chosen algorithm on the same workload and returns {algorithm_name: SimulationResult}

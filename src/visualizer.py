@@ -71,8 +71,9 @@ def build_gantt_chart(result):
         xaxis_title="Time (Ticks)",
         yaxis_title="CPU Core",
         yaxis=dict(categoryorder="array", categoryarray=core_labels), # the top value in the graph is the last value given in core_labels, so reversing puts Core 0 at the top
-        legend=dict(orientation="h", y=1.25), # above graph (change to -VALUE to put below graph)
-        height=max(320, 140 + result.num_cores * 70) # dynamically changing the size of the vertical space as more cores are added to ensure the graph doesn't become unreadable,
+        legend=dict(orientation="h", y=-0.5), # below graph (change to -VALUE to put below graph)
+        height=max(260, 250 + result.num_cores * 60), # dynamically changing the size of the vertical space as more cores are added to ensure the graph doesn't become unreadable,
+        margin=dict(t=64, b=90), # adds a margin to the top and bottom of the graph so that the title and legend don't get cut off
     )
     return fig
 

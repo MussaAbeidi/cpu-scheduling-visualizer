@@ -1,9 +1,0 @@
-Parth Satikumar:
-1.
-Tool: Claude Opus 5.5
-Used for: Generating the test_fcfs.py file. I wanted to test if the FCFS push/pop operations worked and the waiting_pids
-            list is updated correctly. This is why the file is small, only 2 processes are manually added to the ready_queue,
-            and a print() statement shows the progress state after each step.
-Verification for accuracy: I traced the on_arrival(), get_ready_pids() and select_next() functions for expected output before running
-            the test file and the output was as expected.
-Correctness: Minor error, I had to use suffix "python3" instead of "python" for the terminal command for running the test file.

@@ -171,6 +171,7 @@ def record_gantt_tick(core_id: int, pid: str, tick:int,
     segments.append(new_segment)
     open_segments[core_id] = new_segment
 
+
 """
 Step 5: Main loop, progress the tick by 1. Run one full simulation and return the result.
 """
@@ -207,5 +208,7 @@ def run_simulation(processes: List[Process], scheduler: BaseScheduler, num_cores
         segments = segments,
         snapshots = snapshots,
         processes = procs,
-        context_switches = context_switches
+        #Next 2 lines are added to run tests because Ebi's metrics.py isnt merged onto this branch 
+        metrics = {},
+        context_switches = context_switches,
     )

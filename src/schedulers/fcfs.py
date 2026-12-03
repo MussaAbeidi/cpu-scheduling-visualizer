@@ -31,7 +31,7 @@ class FCFSScheduler(BaseScheduler):
     
     def get_ready_pids(self) -> List[str]:
         waiting_pids = []
-        for proc in self.ready_queue:
+        for proc in reversed(self.ready_queue):
             waiting_pids.append(proc.pid)
 
         return waiting_pids

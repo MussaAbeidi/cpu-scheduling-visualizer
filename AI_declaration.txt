@@ -7,3 +7,13 @@ Used for: Generating the test_fcfs.py file. I wanted to test if the FCFS push/po
 Verification for accuracy: I traced the on_arrival(), get_ready_pids() and select_next() functions for expected output before running
             the test file and the output was as expected.
 Correctness: Minor error, I had to use suffix "python3" instead of "python" for the terminal command for running the test file.
+
+1.
+Tool: Claude Opus 5.5
+Used for: Generating the test_engine_and_basic.py file for testing FCFS, SRTF and SJF algorithms via mock data. It shows       
+            expected vs actual results for each test.
+Verification for accuracy: I traced a few random tests and their function calls to see if the results were as expected. 
+            Test 2 failed so I did some troubleshooting and found that I had to traverse the array backwards,
+            so I changed the line to "for proc in reversed(self.ready_queue):" under "def get_ready_pids(self) -> List[str]:"
+            in fcfs.py. After this all 52 tests passed.
+Correctness: "pip3 install pytest" failed on my computer so I had to make it use a virtual environment instead.

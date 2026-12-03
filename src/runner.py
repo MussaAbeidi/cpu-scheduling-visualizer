@@ -5,9 +5,10 @@ from src.schedulers.cfs import CFSScheduler
 from src.schedulers.fcfs import FCFSScheduler
 from src.schedulers.lottery import LotteryScheduler
 from src.schedulers.rr import RoundRobinScheduler
+from src.schedulers.sjf import SJFScheduler
+from src.schedulers.srtf import SRTFScheduler  
 
-# add SJF and SRT schedulers here when they are implemented 
-VALID_ALGORITHMS = ["FCFS", "CFS", "RR", "Lottery"]
+VALID_ALGORITHMS = ["FCFS", "CFS", "RR", "Lottery", "SJF", "SRTF"]
 
 # turns an algorithm name string into a brand-new scheduler object
 def make_scheduler(algorithm, quantum=2):
@@ -19,6 +20,10 @@ def make_scheduler(algorithm, quantum=2):
         return CFSScheduler()
     elif algorithm == "Lottery":
         return LotteryScheduler(quantum=quantum)
+    elif algorithm == "SJF":
+        return SJFScheduler()
+    elif algorithm == "SRTF":
+        return SRTFScheduler()
     else:
         raise ValueError(f"valid algorithms: {VALID_ALGORITHMS}")
 

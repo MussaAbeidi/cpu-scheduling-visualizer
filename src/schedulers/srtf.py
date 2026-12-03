@@ -19,4 +19,4 @@ class SRTFScheduler(SJFScheduler):
         shortest = self.find_shortest(self.waiting_processes)
         if (shortest is None):
             return False 
-        return self.goes_before(shortest, running)
+        return shortest.remaining_time < running.remaining_time

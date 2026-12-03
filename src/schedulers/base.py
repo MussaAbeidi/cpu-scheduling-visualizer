@@ -27,7 +27,7 @@ class BaseScheduler:
     Return true if the running process should be kicked off its core.
     """
     def should_preempt(self, running: Process, tick: int) -> bool:
-        """not yet implemented"""
+        return False
 
     """
     Record one tick of a running process

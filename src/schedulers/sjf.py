@@ -32,8 +32,8 @@ class SJFScheduler (BaseScheduler):
         if(not same_arrival_time):
             return proc_a_arrived_first
 
-        #if the same burst length and arrival time, run Process A anyways
-        return True
+        # breaking the case of an exact tie by PID
+        return proc_a.pid < proc_b.pid
 
     """return the shortest process in the list of processes"""
     def find_shortest(self, processes: list[Process]) -> Process:

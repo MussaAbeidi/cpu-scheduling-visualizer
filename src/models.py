@@ -1,5 +1,5 @@
 """
-models.py - This file will act as the kernel that runs the jobs. 
+models.py - This file defines the characteristics of a process. 
 """
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional

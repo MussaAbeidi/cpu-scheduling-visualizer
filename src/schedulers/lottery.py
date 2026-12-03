@@ -57,7 +57,6 @@ class LotteryScheduler(BaseScheduler):
         if self.ticks_this_turn[running.pid] < self.quantum:
             return False
 
-        # CHANGED: was missing, so Lottery never preempted. The engine requeues via on_arrival.
         return True
 
     def get_ready_pids(self) -> List[str]:

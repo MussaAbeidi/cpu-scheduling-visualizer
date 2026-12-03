@@ -32,7 +32,6 @@ class CFSScheduler(BaseScheduler):
         else:
             lowest_vruntime = 0.0
 
-        # CHANGED: keep a preempted process's own vruntime (the engine requeues it through on_arrival)
         proc.vruntime = max(proc.vruntime, lowest_vruntime)
         heapq.heappush(self.ready, (proc.vruntime, proc.pid, proc))
         

@@ -43,7 +43,6 @@ class RoundRobinScheduler(BaseScheduler):
         if self.ticks_this_turn[running.pid] < self.quantum:
             return False
 
-        # CHANGED: the engine puts the preempted process back in the queue by calling on_arrival
         return True
 
     def get_ready_pids(self) -> List[str]:

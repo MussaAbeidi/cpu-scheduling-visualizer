@@ -48,6 +48,11 @@ def validate_inputs(processes: List[Process], num_cores: int) -> None:
             raise ValueError("Atleast 1 unit of burst time is needed!")
         if proc.arrival_time < 0:
             raise ValueError("Arrival time cannot be negative")
+        if proc.pid == IDLE:
+            raise ValueError("Process PID cannot be IDLE")
+        if proc.pid in seen_pids:
+            raise ValueError(f"Duplicate PID: {proc.pid}")
+        seen_pids.append(proc.pid)
 
 """
 Step 1: Admit processes whose arrival_time matches the current tick value.

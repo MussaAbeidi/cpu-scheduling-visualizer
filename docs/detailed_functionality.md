@@ -31,6 +31,7 @@ Our application provides a interactive web interface built using Streamlit and P
 
 ### 2.2 Core Scheduling Algorithms
 
+
 ### 2.3 Simulation Engine
 
 ### 2.4 Visualizations & Output Views
@@ -61,7 +62,7 @@ For things that were listed outside of our scope (concept memo), it will be list
 
 
 * **Lottery Scheduling (`src/schedulers/lottery.py`):** 
-We implemented lottery scheduling as our sixth algorithm.
+We implemented lottery scheduling as our sixth algorithm. It is a proportional-share scheduler: instead of always picking the process at the front of a queue, it picks the next process by random draw.
 
 * **Multi Algorithm Comparison Dashboard & CSV Export:** We added the ability to compare multiple algorithms all against each other to give the users a better understanding of the CPU scheduling. As well as having the ability to download a a CSV file of the per process breakdown that we made on Tab 3 of our GUI.
 

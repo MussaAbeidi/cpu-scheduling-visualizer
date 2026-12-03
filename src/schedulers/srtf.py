@@ -4,10 +4,10 @@ srtf.py - Shortest Remaining Time First. Preemptive. On a free core, the
 """
 
 from src.models import Process
-from src.schedulers.sjf import SJSFScheduler
+from src.schedulers.sjf import SJFScheduler
 
 
-class SRTFScheduler(SJSFScheduler):
+class SRTFScheduler(SJFScheduler):
     name = "SRTF"
 
     def job_length (self, proc: Process) -> int:

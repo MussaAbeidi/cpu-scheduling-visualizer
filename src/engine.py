@@ -26,7 +26,7 @@ from src.models import(
     SimulationResult,
     TickSnapshot,
 )
-from src.schedulers import BaseScheduler
+from src.schedulers.base import BaseScheduler
 
 
 """
@@ -43,7 +43,7 @@ def validate_inputs(processes: List[Process], num_cores: int) -> None:
     seen_pids = []
 
     for proc in processes:
-        if proc.burst < 1:
+        if proc.burst_time < 1:
             raise ValueError("Atleast 1 unit of burst time is needed!")
         if proc.arrival_time < 0:
             raise ValueError("Arrival time cannot be negative")
@@ -88,7 +88,7 @@ def dispatch_if_idle(cores: List[Optional[Process]], core_id: int,
     if next_proc is None: #No next process in the queue
         return 0
 
-    next.proc_state = RUNNING
+    next_proc.state = RUNNING
     if next_proc.start_time is None:
         next_proc.start_time = tick
     cores[core_id] = next_proc
@@ -141,7 +141,7 @@ def execute_one_tick(cores: List[Optional[Process]], tick:int, scheduler: BaseSc
             continue
 
         proc.remaining_time -= 1
-        scheduler.on_tick(proc, tick) #update scheduler's internal state for this process
+        scheduler.on_tick_run(proc, tick) #update scheduler's internal state for this process
         
         record_gantt_tick(core_id, proc.pid, tick, open_segments, segments)
 
@@ -162,7 +162,7 @@ def record_gantt_tick(core_id: int, pid: str, tick:int,
     current_segment = open_segments[core_id]
     
     #same process is still running on this core, just extend the segment
-    if current_segment is not None and current_segment.id == pid:
+    if current_segment is not None and current_segment.pid == pid:
         current_segment.end_time = tick + 1
         return
 
@@ -195,7 +195,7 @@ def run_simulation(processes: List[Process], scheduler: BaseScheduler, num_cores
             context_switches += dispatch_if_idle(cores, core_id, scheduler, tick, last_pid_on_core)
 
         snapshots.append(take_snapshot(tick, cores, scheduler, terminated_pids))
-        execute_one_tick(cores, scheduler, tick, open_segments, segments, terminated_pids)
+        execute_one_tick(cores, tick, scheduler, open_segments, segments, terminated_pids)
         tick += 1
 
     #Last snapshot after all processes are terminated so that the GUI can show the final state of the system

@@ -42,7 +42,7 @@ class SJFScheduler (BaseScheduler):
         for proc in processes:
             if(shortest is None or self.goes_before(proc, shortest)):
                 shortest = proc
-            return shortest
+        return shortest
 
     """Add the process to the ready queue"""
     def on_arrival(self, proc: Process, tick: int) -> None:
@@ -50,7 +50,7 @@ class SJFScheduler (BaseScheduler):
         self.waiting_processes.append(proc)
 
     """Return the next shortest process in the ready queue"""
-    def select_next_process(self, tick: int) -> Optional[Process]:
+    def select_next(self, tick: int) -> Optional[Process]:
         
         if(len(self.waiting_processes) == 0):
             return None

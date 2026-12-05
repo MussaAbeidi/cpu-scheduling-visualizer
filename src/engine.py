@@ -217,6 +217,6 @@ def run_simulation(processes: List[Process], scheduler: BaseScheduler, num_cores
         snapshots = snapshots,
         processes = procs,
         #Next 2 lines are added to run tests because Ebi's metrics.py isnt merged onto this branch 
-        metrics = {},
+        metrics = metrics,
         context_switches = context_switches,
     )

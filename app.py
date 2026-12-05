@@ -6,42 +6,65 @@ from src.visualizer import build_gantt_chart, build_comparison_chart
 from src.workloads import PRESETS, get_workload
 from src.models import GanttSegment,Process, SimulationResult
 
-
+#for creating a list of processes in order of arrival time, so that the user sees P1, P2, P3 etc. in the Gantt chart and tables rather than random names like P7, P3, P1 etc. which is confusing
+def arrival_time_of(proc):
+    return proc.arrival_time
 
 st.title("CPU Scheduling Algorithm Visualizer")
 
+#resetting the app to its initial state, clearing all session state variables
+def reset_app():
+    all_keys = list (st.session_state.keys())
+    for key in all_keys:
+        del st.session_state[key]
+
 # adding the side bar controls for the simulation settings
 st.sidebar.header("Settings")
+st.sidebar.button("Reset", on_click = reset_app) #https://docs.streamlit.io/develop/api-reference/widgets/st.button - for reset button behavior
 
 algorithm = st.sidebar.selectbox(
     "Scheduling Algorithm", # title
-    VALID_ALGORITHMS # options
+    VALID_ALGORITHMS, # options
+    key = "algorithm"
 )
 
 # number of cores slider, default value is 2
-num_cores = st.sidebar.slider("CPU Cores", min_value = 1, max_value = 8, value = 2)
+num_cores = st.sidebar.slider("CPU Cores", min_value = 1, max_value = 8, value = 2, key = "num_cores")
 
 # running our comparisons under varied workloads rather than a single static workload
 workload = st.sidebar.selectbox(
     "Workload Presets",
-    ["short_heavy", "long_heavy", "mixed", "staggered"]
+    ["short_heavy", "long_heavy", "mixed", "staggered"],
+    PRESETS,
+    key = "workload"
 )
 
 # number of tasks the user wishes to run, default value is 10
-num_tasks = st.sidebar.slider("Number of Tasks", min_value = 3, max_value = 20, value = 10)
+num_tasks = st.sidebar.slider("Number of Tasks", min_value = 3, max_value = 20, value = 10, key = "preset_num_tasks")
+#get the actual list of processes based on the user's settings, using the get_workload function from workloads.py
+
+processes = get_workload(workload, num_tasks = num_tasks)
+#nextfew lines renumber the processes in order of arrival time, so that the user sees P1, P2, P3 etc. in the Gantt chart and tables rather than random names like P7, P3, P1 etc. which is confusing
+processes = sorted(processes, key = arrival_time_of)
+numbered_processes = []
+for i in range(len(processes)):
+    p = processes[i]
+    numbered_processes.append(Process(f"P{i + 1}", p.arrival_time, p.burst_time, p.nice, p.tickets))
+processes = numbered_processes
+
 
 # only showing the quantum slider when round robin is chosen
 # declared quantum outside of if statement as it can be used for tab2 (comparison), and will crash if doesn't exist
 quantum = 2
 if algorithm in ["RR", "Lottery"]: # both RR and Lottery require a quantum value to be set
-    quantum = st.sidebar.slider("Time Quantum (Ticks)", min_value = 1, max_value = 10, value = 2)
+    quantum = st.sidebar.slider("Time Quantum (Ticks)", min_value = 1, max_value = 10, value = 2, key = "quantum") 
 
 # this controls the speed (ticks per second) during the step by step animation that is playing
  #https://docs.streamlit.io/develop/api-reference/widgets/st.slider - for editing the min, max and step values for the slider, also need to use floats
-speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 0.1, max_value = 2.0, step = 0.1)
+speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 0.1, max_value = 2.0, step = 0.1, key = "speed")
 
 # getting the real list of processes from workload.py based on the user's settings
-processes = get_workload(workload, num_tasks=num_tasks)
+#processes = get_workload(workload, num_tasks=num_tasks)
 
 #st.caption(f"Live simulation ({algorithm}, {num_cores} cores, {workload}, {num_tasks} tasks)")
 #result = run_single_algorithm(processes, algorithm, num_cores, quantum)
@@ -61,6 +84,9 @@ if st.sidebar.button("Run Simulation", type = "primary"): #https://docs.streamli
 if "result" not in st.session_state: #this is the first session
     st.info("Choose your settings and click **Run Simulation** to get started.") #https://docs.streamlit.io/develop/api-reference/status/st.info - UI message
     st.stop() #https://docs.streamlit.io/develop/api-reference/execution-flow/st.stop - stops the rest of the code from running until the user clicks Run Simulation
+
+
+
 
 # drawing a one tick freeze-frame showing all 4 process states side by side
 # process is needed in order to find out what pid is in the NEW state
@@ -156,9 +182,9 @@ with tab2:
     if not selected_algorithms:
         st.warning("Pick at least one algorithm to compare!")
     else:
-        # REPLACE LATER: pass real processes as these are just MOCK DATA
-        # running all the selected algorithms chosen by the user through runner.py in one call
-        algo_results = run_batch_comparison(processes, selected_algorithms, num_cores, quantum)
+
+        # running all the selected algorithms on the same tasks, cores and time slice
+        algo_results = run_batch_comparison(st.session_state["ran_processes"], selected_algorithms, num_cores, st.session_state["ran_quantum"])
 
         # each dictionary in this list becomes one row in our comparison table
         table_rows = []

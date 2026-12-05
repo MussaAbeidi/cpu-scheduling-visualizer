@@ -10,6 +10,35 @@ from src.models import GanttSegment,Process, SimulationResult
 def arrival_time_of(proc):
     return proc.arrival_time
 
+#returns a snapshot of the updated Gantt Chart at the selected tick after the run
+def clip_result_to_click(result, tick):
+    visible_segments = []
+    for seg in result.segments:
+        if seg.start_time >= tick:
+            continue
+        end_time = seg.end_time
+        if end_time > tick:
+            end_time = tick #cut the segment off at the selected tick
+        visible_segments.append(GanttSegment(core_id = seg.core_id, pid = seg.pid, start_time = seg.start_time, end_time = end_time))
+
+    return SimulationResult(
+        algorithm = result.algorithm,
+        num_cores = result.num_cores,
+        segments = visible_segments,
+        snapshots = result.snapshots,
+        processes = result.processes,
+        metrics = result.metrics,
+        context_switches = result.context_switches
+    )   
+
+#draw the Gantt chart up to the selected tick
+def draw_gantt(result, up_to_tick, box, key):
+    total_ticks = len(result.snapshots) - 1
+    fig = build_gantt_chart(clip_result_to_click(result, up_to_tick))
+    fig.update_xaxes(range = [0, total_ticks]) #keep the x-axis a fixed length
+    box.plotly_chart(fig, width = "stretch", key = key)
+
+
 st.title("CPU Scheduling Algorithm Visualizer")
 
 #resetting the app to its initial state, clearing all session state variables

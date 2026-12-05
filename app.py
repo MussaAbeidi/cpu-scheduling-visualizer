@@ -3,10 +3,10 @@ import time
 import pandas as pd
 from src.runner import VALID_ALGORITHMS, run_single_algorithm, run_batch_comparison
 from src.visualizer import build_gantt_chart, build_comparison_chart
-from src.workloads import get_workload
+from src.workloads import PRESETS, get_workload
+from src.models import GanttSegment,Process, SimulationResult
 
-# setting the browser tab name and telling streamlit to use the full width of the screen instead of squeezing content onto small section of the page
-st.set_page_config(page_title="CPU Scheduling Visualizer", layout="wide")
+
 
 st.title("CPU Scheduling Algorithm Visualizer")
 
@@ -37,13 +37,30 @@ if algorithm in ["RR", "Lottery"]: # both RR and Lottery require a quantum value
     quantum = st.sidebar.slider("Time Quantum (Ticks)", min_value = 1, max_value = 10, value = 2)
 
 # this controls the speed (ticks per second) during the step by step animation that is playing
-speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 1, max_value = 10, value = 2)
+ #https://docs.streamlit.io/develop/api-reference/widgets/st.slider - for editing the min, max and step values for the slider, also need to use floats
+speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 0.1, max_value = 2.0, step = 0.1)
 
 # getting the real list of processes from workload.py based on the user's settings
 processes = get_workload(workload, num_tasks=num_tasks)
 
-st.caption(f"Live simulation ({algorithm}, {num_cores} cores, {workload}, {num_tasks} tasks)")
-result = run_single_algorithm(processes, algorithm, num_cores, quantum)
+#st.caption(f"Live simulation ({algorithm}, {num_cores} cores, {workload}, {num_tasks} tasks)")
+#result = run_single_algorithm(processes, algorithm, num_cores, quantum)
+
+task_list = []
+for p in processes:
+    task_list.append(p.pid, p.arrival_time, p.burst_time)
+current_settings = (algorithm, num_cores, quantum, tuple(task_list))
+
+if st.sidebar.button("Run Simulation", type = "primary"): #https://docs.streamlit.io/develop/api-reference/widgets/st.button - styling the button
+    #https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state - for storing the settings when Run Simulation is clicked, better UX
+    st.session_state["result"] = run_single_algorithm(processes, algorithm, num_cores, quantum) 
+    st.session_state["ran_with"] = current_settings
+    st.session_state["ran_processes"] = processes
+    st.session_state["ran_quantum"] = quantum
+
+if "result" not in st.session_state: #this is the first session
+    st.info("Choose your settings and click **Run Simulation** to get started.") #https://docs.streamlit.io/develop/api-reference/status/st.info - UI message
+    st.stop() #https://docs.streamlit.io/develop/api-reference/execution-flow/st.stop - stops the rest of the code from running until the user clicks Run Simulation
 
 # drawing a one tick freeze-frame showing all 4 process states side by side
 # process is needed in order to find out what pid is in the NEW state

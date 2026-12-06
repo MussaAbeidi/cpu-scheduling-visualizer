@@ -50,6 +50,7 @@ def reset_app():
 # adding the side bar controls for the simulation settings
 st.sidebar.header("Settings")
 st.sidebar.button("Reset", on_click = reset_app) #https://docs.streamlit.io/develop/api-reference/widgets/st.button - for reset button behavior
+mode = st.sidebar.radio("Task Input", ["Preset", "manual"], key = "mode", horizontal = True)
 
 algorithm = st.sidebar.selectbox(
     "Scheduling Algorithm", # title
@@ -109,6 +110,9 @@ if st.sidebar.button("Run Simulation", type = "primary"): #https://docs.streamli
     st.session_state["ran_with"] = current_settings
     st.session_state["ran_processes"] = processes
     st.session_state["ran_quantum"] = quantum
+    st.session_state["needs_live_play"] = True #animate on click
+    if "inspect_tick" in st.session_state:
+        del st.session_state["inspect_tick"] #resetting the tick slider to 0 when the user clicks Run Simulation again, new run might have different total ticks
 
 if "result" not in st.session_state: #this is the first session
     st.info("Choose your settings and click **Run Simulation** to get started.") #https://docs.streamlit.io/develop/api-reference/status/st.info - UI message
@@ -157,46 +161,52 @@ def show_snapshot(snap, processes):
 tab1, tab2, tab3 = st.tabs(["Simulator", "Compare Algorithms", "Process Details"])
 
 with tab1:
-    # placing the 4 main summary metrics side by side in one row for the user
+
+    max_tick = len(result.snapshots) - 1
+
+    play_clicked = st.button("View Live")
+    play_now = play_clicked or st.session_state.get("needs_live_play", False)
+
+    metrics_box = st.empty()
+    gantt_box = st.empty()
+
+    st.divider()
+    st.subheader("Process Lifecycle Viewer") 
+
+    if max_tick > 0:
+        selected_tick = st.slider("Inspect Tick", min_value = 0, max_value = max_tick, value = max_tick, key = "inspect_tick")
+    else:
+        selected_tick = 0
+
+    snapshot_box = st.empty()
+
+    if play_now:
+        st.session_state["needs_live_play"] = False #resetting the live play flag so that it doesn't keep playing on every rerun
+        metrics_box.info("Live simulation in progress, please wait...")
+        for snap in result.snapshots:
+            #+1 so the bar for the tick being shown is already drawn
+            draw_gantt(result, snap.tick + 1, gantt_box, key = "live_gantt")
+            with snapshot_box.container():
+                show_snapshot(snap, result.processes)
+            time.sleep(1.0 / speed)
+
+# placing the 4 main summary metrics side by side in one row for the user
+with metrics_box.container():
+
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric("Average Turnaround Time", f"{result.metrics['avg_turnaround']:.2f} ticks")
     col2.metric("Average Wait Time", f"{result.metrics['avg_wait']:.2f} ticks")
     col3.metric("Average Proportional Fairness", f"{result.metrics['avg_prop_fairness']:.2f}")
     col4.metric("CPU Utilization", f"{result.metrics['cpu_utilization'] * 100:.1f}%")
-
+    
     # Given for concept memo feedback
     st.caption("Proportional Fairness = Turnaround Time / Burst Time (1.0 is ideal). Response time equals turnaround time.")
 
-    gantt_fig = build_gantt_chart(result)
-    st.plotly_chart(gantt_fig, use_container_width=True)
+draw_gantt(result, snap.tick + 1, gantt_box, key = "inspected_gantt")
+with snapshot_box.container():
+        show_snapshot(result.snapshots[selected_tick], result.processes)
 
-    st.divider()
-    st.subheader("Process Lifecycle Viewer") 
-
-    if result.snapshots:
-        max_tick = len(result.snapshots) - 1
-
-        # streamlit sliders will end up crashing if the min_value equals the max_value (max_value = 0 edge case), so to prevent this we guard for 1 - tick runs
-        if max_tick > 0:
-            selected_tick = st.slider("Inspect Tick", min_value=0, max_value=max_tick, value=0)
-        else:
-            selected_tick = 0
-
-        play_clicked = st.button("View Live")
-
-        # single reusable slot so each tick replaces the last one instead of stacking down the page
-        snapshot_box = st.empty()
-
-        if play_clicked:
-            for snap in result.snapshots:
-                # opening Streamlit container (st.empty()) to place elements inside of it (will be indented)
-                with snapshot_box.container():
-                    show_snapshot(snap, result.processes)
-                time.sleep(1.0 / speed)
-        else:
-            with snapshot_box.container():
-                show_snapshot(result.snapshots[selected_tick], result.processes)
 
 with tab2:
     st.subheader("Compare All Algorithms")

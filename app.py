@@ -115,7 +115,7 @@ speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 0.1, max_val
 
 task_list = []
 for p in processes:
-    task_list.append(p.pid, p.arrival_time, p.burst_time)
+    task_list.append((p.pid, p.arrival_time, p.burst_time))
 current_settings = (algorithm, num_cores, quantum, tuple(task_list))
 
 if st.sidebar.button("Run Simulation", type = "primary"): #https://docs.streamlit.io/develop/api-reference/widgets/st.button - styling the button
@@ -131,7 +131,10 @@ if st.sidebar.button("Run Simulation", type = "primary"): #https://docs.streamli
 if "result" not in st.session_state: #this is the first session
     st.info("Choose your settings and click **Run Simulation** to get started.") #https://docs.streamlit.io/develop/api-reference/status/st.info - UI message
     st.stop() #https://docs.streamlit.io/develop/api-reference/execution-flow/st.stop - stops the rest of the code from running until the user clicks Run Simulation
-
+    result = st.session_state["result"]
+    if st.session_state["ran_with"] != current_settings:draw_gantt(result, snap.tick + 1, gantt_box, key = "live_gantt")
+        st.warning("Setting have been changed since the last run. Press **Run Simulation to update the results**")
+    st.caption(f"Showing: {result_algorithm}, {result.num_cores} cores, {len(result.processes)} tasks")
 
 
 
@@ -255,7 +258,7 @@ with tab2:
         # convert the list of rows into a pandas table and display it without the 0, 1, 2 index column
         comparison_table = pd.DataFrame(table_rows)
         st.dataframe(comparison_table, use_container_width=True, hide_index=True)
-        
+
 
         # put the 4 comparison bar charts into a 2x2 grid (two rows of two columns) rather than having it all in one above each other which will get messy and is not clean for the user
         top_left, top_right = st.columns(2)

@@ -6,7 +6,7 @@
 
 ## 1. Purpose & Project Overview
 
-Our CPU Scheduling Algorithm Visualizer is an interactive Python application built using Streamlit for us to be able to demonstrate how an operating system (OS) schedules process across a X amount of CPU cores. We do this by using Gantt charts, showcasing a live process lifecycle viewer, and comparing an alogirtm against another on specific metrics. Additionally, we showcase how processes move from the different states. From creation (**New**), into the **Ready Queue**, onto a CPU core (**Running**), and finally to **Terminated**.
+Our CPU Scheduling Algorithm Visualizer is an interactive Python application built using Streamlit for us to be able to demonstrate how an operating system (OS) schedules process across a variable amount of CPU cores. We do this by using Gantt charts, showcasing a live process lifecycle viewer, and comparing an algorithm against another on specific metrics. Additionally, we showcase how processes move from the different states. From creation (**New**), into the **Ready Queue**, onto a CPU core (**Running**), and finally to **Terminated**.
 
 The goal for this project was to make the theoretical concepts we learned in OS such as context switching, multi-core parallelism, scheduling fairness algorithms visible and experiment with which makes it much easier to understand it. Since Python handles the low-level memory management for us, we put more of a focus towards building a modular tick based simulation engine and supporting a variety of scheduling algorithm and comparing them across varied workloads.
 
@@ -25,14 +25,39 @@ Our application provides a interactive web interface built using Streamlit and P
   * `long_heavy`: Heavy amount of long CPU bursts (10–30 ticks) arriving over ticks 0–20.
   * `mixed`: 70% short, higher-priority tasks (burst 1–4, `nice = -5`, `tickets = 20`) and 30% long, lower-priority tasks (burst 15–30, `nice = 5`, `tickets = 5`).
   * `staggered`: Bursty arrivals in waves of 3 tasks every 10 ticks (burst 2–12).
-* **Number of Tasks:** Can be adjusted from `3` to `20` tasks per simulation.
+* **Number of Tasks:** Can be adjusted from `0.5` to `10` tasks per simulation.
 * **Time Quantum:** Can be adjusted from `1` to `10` ticks when using algorithms that require the quantum value (Round Robin and Lottery).
 * **Execution Playback Speed:** Can be adjusted from `1` to `10` ticks per second for the step-by-step lifecycle animation.
 
 ### 2.2 Core Scheduling Algorithms
+All six algorithms plug into the same simulation engine through one shared interface (`src/schedulers/base.py`). Every scheduler answers the same five questions: `on_arrival` (store a ready process), `select_next` (pick who runs on a free core), `should_preempt` (should the running process be removed), `on_tick_run` (bookkeeping after each tick of work) and `get_ready_pids` (the ready queue in pick order, for the GUI). Because the engine only calls these five methods, it never needs to know which algorithm it is running.
 
+* **First Come, First Served (FCFS)** (`fcfs.py`): Non-preemptive. Processes are served in the order they entered the ready queue, using a `deque` so adding and removing from either end is O(1). Once a process starts, it runs until it finishes.
+* **Shortest Job First (SJF)** (`sjf.py`): Non-preemptive. When a core becomes free, the waiting process with the smallest burst time runs. Ties go to the process that arrived first, then to the lower PID, so results are always repeatable.
+* **Shortest Remaining Time First (SRTF / PSJF)** (`srtf.py`): The preemptive version of SJF. It reuses SJF's code but ranks processes by `remaining_time`. Every tick, if a waiting process has strictly less work left than the running one, the running process is sent back to the ready queue. On a tie, the running process keeps the core to avoid a pointless context switch.
+* **Round Robin (RR)** (`rr.py`): ##For Ebi##
+* **Completely Fair Scheduler** (`cfs.py`): ##For Ebi##
+* **Lottery Scheduling** (`lottery.py`, optional feature, see Section 3): ##For Ebi##
 
 ### 2.3 Simulation Engine
+### 2.3 Simulation Engine
+
+The engine (`src/engine.py`) is a discrete, tick-based simulation of multi-core CPU scheduling. Time advances in whole ticks; tick *t* represents the interval from *t* to *t + 1*. Every tick, the engine performs the same five steps:
+
+1. **Admit:** processes whose arrival time has come move from **New** to **Ready** and are handed to the scheduler. Tasks arriving at the same tick are admitted in input order.
+2. **Preempt and dispatch:** for each core, the scheduler is asked whether the running process should be preempted (it goes back to **Ready**). Any free core then asks the scheduler for its next process, which moves to **Running**.
+3. **Snapshot:** the state of every core, the ready queue and the terminated list is recorded for the Process Lifecycle Viewer.
+4. **Execute:** every busy core performs one unit of work. A process whose remaining time reaches 0 moves to **Terminated**, and its core is freed.
+5. **Advance:** the tick increases by 1 until every process has terminated.
+
+Key design decisions:
+* **Algorithm-independent:** the engine never contains algorithm-specific logic. All decisions come from the scheduler through the five-method interface, so new algorithms can be added without changing the engine.
+* **Multi-core:** each core is a slot holding one process or nothing. Cores are checked in order each tick, so a preempted task may resume on a different core (migration).
+* **Gantt chart recording:** each core's work is recorded as segments. Consecutive ticks of the same process are merged into one bar, and empty cores are recorded as `IDLE` bars.
+* **Context switches:** counted when a core starts a process different from the last one it ran. A core's very first process is not counted.
+* **Timing fields:** `start_time` is set only on a process's first dispatch, so it is not overwritten when the process resumes after preemption; `finish_time` is `tick + 1`.
+* **Safety:** inputs are validated before the run (at least 1 core and 1 process, burst time ≥ 1, no negative arrival times); the caller's process list is deep-copied so it is never modified; and a `max_ticks` limit (100,000) stops a faulty scheduler from looping forever.
+* **Output:** each run returns one `SimulationResult` containing the Gantt segments, one snapshot per tick (plus a final one), the finished processes, the context-switch count and the metrics from `src/metrics.py`.
 
 ### 2.4 Visualizations & Output Views
 Our GUI showcases three seperate tabs:

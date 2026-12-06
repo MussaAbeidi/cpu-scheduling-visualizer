@@ -58,22 +58,24 @@ algorithm = st.sidebar.selectbox(
     key = "algorithm"
 )
 
-# number of cores slider, default value is 2
-num_cores = st.sidebar.slider("CPU Cores", min_value = 1, max_value = 8, value = 2, key = "num_cores")
 
-# running our comparisons under varied workloads rather than a single static workload
-workload = st.sidebar.selectbox(
-    "Workload Presets",
-    ["short_heavy", "long_heavy", "mixed", "staggered"],
-    PRESETS,
-    key = "workload"
-)
+#at the entry point give the user an option to go with preset workload or enter it manually
+if mode == "Preset":
+    workload = st.sidebar.selectbox("Workload Presets", PRESETS, key = "workload")
+    num_tasks = st.sidebar.slider("Number of Tasks", min_value = 3, max_value = 20, value = 10, key = "preset_num_tasks")
+    processes = get_workload(workload, num_tasks = num_tasks)
 
-# number of tasks the user wishes to run, default value is 10
-num_tasks = st.sidebar.slider("Number of Tasks", min_value = 3, max_value = 20, value = 10, key = "preset_num_tasks")
-#get the actual list of processes based on the user's settings, using the get_workload function from workloads.py
+else:
+    num_tasks = st.sidebar.slider("Number of Tasks", min_value = 1, max_value = 10, value = 3, key = "manual_num_tasks")
+    st.sidebar.caption("PIDs are given in order of arrival - the earliest task becomes P1")
+    processes = []
+    for i in range(num_tasks):
+        with st.sidebar.expander(f"Task {i + 1}", expanded = (i == 0)):
+            arrival = st.slider("Arrival Time", min_value = 0, max_value = 30, value = i * 20, key = f"arrival_{i}")
+            burst = st.slider("Burst Time", min_value = 1, max_value = 20, value = 4, key = f"burst_{i}")
+        processes.append(Process(f"T{i + 1}", arrival_time = arrival, burst_time = burst))
 
-processes = get_workload(workload, num_tasks = num_tasks)
+
 #nextfew lines renumber the processes in order of arrival time, so that the user sees P1, P2, P3 etc. in the Gantt chart and tables rather than random names like P7, P3, P1 etc. which is confusing
 processes = sorted(processes, key = arrival_time_of)
 numbered_processes = []
@@ -81,6 +83,18 @@ for i in range(len(processes)):
     p = processes[i]
     numbered_processes.append(Process(f"P{i + 1}", p.arrival_time, p.burst_time, p.nice, p.tickets))
 processes = numbered_processes
+
+#only offer as many cores as there are tasks, extra cores will always be idle
+max_cores = min(8, len(processes))
+if "num_cores" not in st.session_state:
+    st.session_state["num_cores"] = min(2, max_cores)
+if st.session_state["num_cores"] > max_cores:
+    st.session_state["num_cores"] = max_cores #task count dropeed so pull down the core count to match
+if max_cores == 1:
+    num_cores = 1
+    st.sidebar.write ("CPU cores: 1")
+else:
+    num_cores = st.sidebar.slider("CPU Cores", min_value = 1, max_value = max_cores, key = "num_cores")
 
 
 # only showing the quantum slider when round robin is chosen
@@ -241,6 +255,7 @@ with tab2:
         # convert the list of rows into a pandas table and display it without the 0, 1, 2 index column
         comparison_table = pd.DataFrame(table_rows)
         st.dataframe(comparison_table, use_container_width=True, hide_index=True)
+        
 
         # put the 4 comparison bar charts into a 2x2 grid (two rows of two columns) rather than having it all in one above each other which will get messy and is not clean for the user
         top_left, top_right = st.columns(2)

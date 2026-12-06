@@ -6,12 +6,16 @@ from src.visualizer import build_gantt_chart, build_comparison_chart
 from src.workloads import PRESETS, get_workload
 from src.models import GanttSegment,Process, SimulationResult
 
+#set app to take the full width of the screen.
+st.set_page_config(layout = "wide") #https://docs.streamlit.io/develop/api-reference/configuration/st.set_page_config
+
+
 #for creating a list of processes in order of arrival time, so that the user sees P1, P2, P3 etc. in the Gantt chart and tables rather than random names like P7, P3, P1 etc. which is confusing
 def arrival_time_of(proc):
     return proc.arrival_time
 
 #returns a snapshot of the updated Gantt Chart at the selected tick after the run
-def clip_result_to_click(result, tick):
+def clip_result_to_tick(result, tick):
     visible_segments = []
     for seg in result.segments:
         if seg.start_time >= tick:
@@ -34,7 +38,7 @@ def clip_result_to_click(result, tick):
 #draw the Gantt chart up to the selected tick
 def draw_gantt(result, up_to_tick, box, key):
     total_ticks = len(result.snapshots) - 1
-    fig = build_gantt_chart(clip_result_to_click(result, up_to_tick))
+    fig = build_gantt_chart(clip_result_to_tick(result, up_to_tick))
     fig.update_xaxes(range = [0, total_ticks]) #keep the x-axis a fixed length
     box.plotly_chart(fig, width = "stretch", key = key)
 
@@ -50,7 +54,7 @@ def reset_app():
 # adding the side bar controls for the simulation settings
 st.sidebar.header("Settings")
 st.sidebar.button("Reset", on_click = reset_app) #https://docs.streamlit.io/develop/api-reference/widgets/st.button - for reset button behavior
-mode = st.sidebar.radio("Task Input", ["Preset", "manual"], key = "mode", horizontal = True)
+mode = st.sidebar.radio("Task Input", ["Preset", "Manual"], key = "mode", horizontal = True)
 
 algorithm = st.sidebar.selectbox(
     "Scheduling Algorithm", # title
@@ -71,7 +75,7 @@ else:
     processes = []
     for i in range(num_tasks):
         with st.sidebar.expander(f"Task {i + 1}", expanded = (i == 0)):
-            arrival = st.slider("Arrival Time", min_value = 0, max_value = 30, value = i * 20, key = f"arrival_{i}")
+            arrival = st.slider("Arrival Time", min_value = 0, max_value = 30, value = i * 2, key = f"arrival_{i}")
             burst = st.slider("Burst Time", min_value = 1, max_value = 20, value = 4, key = f"burst_{i}")
         processes.append(Process(f"T{i + 1}", arrival_time = arrival, burst_time = burst))
 
@@ -131,10 +135,10 @@ if st.sidebar.button("Run Simulation", type = "primary"): #https://docs.streamli
 if "result" not in st.session_state: #this is the first session
     st.info("Choose your settings and click **Run Simulation** to get started.") #https://docs.streamlit.io/develop/api-reference/status/st.info - UI message
     st.stop() #https://docs.streamlit.io/develop/api-reference/execution-flow/st.stop - stops the rest of the code from running until the user clicks Run Simulation
-    result = st.session_state["result"]
-    if st.session_state["ran_with"] != current_settings:draw_gantt(result, snap.tick + 1, gantt_box, key = "live_gantt")
-        st.warning("Setting have been changed since the last run. Press **Run Simulation to update the results**")
-    st.caption(f"Showing: {result_algorithm}, {result.num_cores} cores, {len(result.processes)} tasks")
+result = st.session_state["result"]
+if st.session_state["ran_with"] != current_settings:
+    st.warning("Setting have been changed since the last run. Press **Run Simulation to update the results**")
+st.caption(f"Showing: {result.algorithm}, {result.num_cores} cores, {len(result.processes)} tasks")
 
 
 
@@ -202,7 +206,7 @@ with tab1:
         metrics_box.info("Live simulation in progress, please wait...")
         for snap in result.snapshots:
             #+1 so the bar for the tick being shown is already drawn
-            draw_gantt(result, snap.tick + 1, gantt_box, key = "live_gantt")
+            draw_gantt(result, min(snap.tick + 1, max_tick), gantt_box, key = f"live_gantt_{snap.tick}")
             with snapshot_box.container():
                 show_snapshot(snap, result.processes)
             time.sleep(1.0 / speed)
@@ -220,7 +224,7 @@ with metrics_box.container():
     # Given for concept memo feedback
     st.caption("Proportional Fairness = Turnaround Time / Burst Time (1.0 is ideal). Response time equals turnaround time.")
 
-draw_gantt(result, snap.tick + 1, gantt_box, key = "inspected_gantt")
+draw_gantt(result, min(selected_tick + 1, max_tick), gantt_box, key = "inspected_gantt")
 with snapshot_box.container():
         show_snapshot(result.snapshots[selected_tick], result.processes)
 

@@ -109,7 +109,7 @@ if algorithm in ["RR", "Lottery"]: # both RR and Lottery require a quantum value
 
 # this controls the speed (ticks per second) during the step by step animation that is playing
  #https://docs.streamlit.io/develop/api-reference/widgets/st.slider - for editing the min, max and step values for the slider, also need to use floats
-speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 0.1, max_value = 2.0, step = 0.1, key = "speed")
+speed = st.sidebar.slider("Playback Speed (Ticks/Sec)", min_value = 0.5, max_value = 10.0, step = 0.5, key = "speed")
 
 # getting the real list of processes from workload.py based on the user's settings
 #processes = get_workload(workload, num_tasks=num_tasks)
@@ -244,7 +244,7 @@ with tab2:
     else:
 
         # running all the selected algorithms on the same tasks, cores and time slice
-        algo_results = run_batch_comparison(st.session_state["ran_processes"], selected_algorithms, num_cores, st.session_state["ran_quantum"])
+        algo_results = run_batch_comparison(st.session_state["ran_processes"], selected_algorithms, result.num_cores, st.session_state["ran_quantum"])
 
         # each dictionary in this list becomes one row in our comparison table
         table_rows = []

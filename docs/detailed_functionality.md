@@ -35,11 +35,10 @@ All six algorithms plug into the same simulation engine through one shared inter
 * **First Come, First Served (FCFS)** (`fcfs.py`): Non-preemptive. Processes are served in the order they entered the ready queue, using a `deque` so adding and removing from either end is O(1). Once a process starts, it runs until it finishes.
 * **Shortest Job First (SJF)** (`sjf.py`): Non-preemptive. When a core becomes free, the waiting process with the smallest burst time runs. Ties go to the process that arrived first, then to the lower PID, so results are always repeatable.
 * **Shortest Remaining Time First (SRTF / PSJF)** (`srtf.py`): The preemptive version of SJF. It reuses SJF's code but ranks processes by `remaining_time`. Every tick, if a waiting process has strictly less work left than the running one, the running process is sent back to the ready queue. On a tie, the running process keeps the core to avoid a pointless context switch.
-* **Round Robin (RR)** (`rr.py`): ##For Ebi##
-* **Completely Fair Scheduler** (`cfs.py`): ##For Ebi##
-* **Lottery Scheduling** (`lottery.py`, optional feature, see Section 3): ##For Ebi##
+* **Round Robin (RR)** (`rr.py`): Processes wait in a first-in, first-out deque and take turns running for one time quantum. When a process uses up its quantum and another process is waiting, it is preempted and sent to the back of the queue. If no one is waiting, it keeps the core to avoid a pointless context switch.
+* **Completely Fair Scheduler** (`cfs.py`): Each process has a virtual runtime that grows by 1024 / weight every tick it runs, where weight = 1024 / 1.25^nice, so higher-priority processes (lower nice) gain virtual runtime more slowly and get more CPU time. A min-heap always picks the lowest virtual runtime next. A running process is only preempted after a minimum granularity (default 2 ticks), and new arrivals start at the lowest virtual runtime in the queue so they cannot starve older processes.
+* **Lottery Scheduling** (`lottery.py`, optional feature, see Section 3): Each process holds tickets, and a free core picks its next process by random draw weighted by ticket count, so each process's share of the CPU matches its share of the tickets over time. The winner runs for one time quantum before a new draw. Draws use a fixed seed, so the same workload always produces the same schedule.
 
-### 2.3 Simulation Engine
 ### 2.3 Simulation Engine
 
 The engine (`src/engine.py`) is a discrete, tick-based simulation of multi-core CPU scheduling. Time advances in whole ticks; tick *t* represents the interval from *t* to *t + 1*. Every tick, the engine performs the same five steps:
